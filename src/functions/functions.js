@@ -1,37 +1,54 @@
-﻿import { toGregorian } from 'jalaali-js';
+﻿
+import { toGregorian, isValidJalaaliDate } from 'jalaali-js';
 
 /**
  * محاسبه اختلاف یک تاریخ شمسی تا امروز (به روز).
+ *
  * @customfunction
- * @param {string} jalaliDate تاریخ شمسی به فرمت "YYYY/MM/DD" (مثال: "1404/07/10").
- * @returns {number} تعداد روزهای سپری شده از تاریخ ورودی تا امروز.
+ * @param {string} jalaliDate تاریخ شمسی به فرمت YYYY/MM/DD
+ * @returns {number} تعداد روزهای سپری‌شده از تاریخ ورودی تا امروز.
  */
 function JALALI_DIFF(jalaliDate) {
-  // ۱. اعتبارسنجی ورودی
-  if (typeof jalaliDate !== 'string' || !jalaliDate.includes('/')) {
-    throw new Error('ورودی باید یک رشته تاریخ شمسی معتبر به فرمت YYYY/MM/DD باشد.');
-  }
+    // 1. بررسی نوع ورودی
+    if (typeof jalaliDate !== 'string') {
+        throw new Error('ورودی باید یک رشته تاریخ شمسی باشد.');
+    }
 
-  // ۲. تجزیه رشته تاریخ به اجزای سال، ماه و روز
-  const parts = jalaliDate.split('/').map(p => parseInt(p.trim(), 10));
-  if (parts.length !== 3 || parts.some(isNaN)) {
-    throw new Error('فرمت تاریخ نامعتبر است. لطفاً از قالب YYYY/MM/DD استفاده کنید.');
-  }
-  const [jy, jm, jd] = parts;
+    // 2. استخراج اجزای تاریخ با فرمت مشخص
+    const match = jalaliDate.trim().match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
 
-  // ۳. تبدیل تاریخ شمسی به میلادی
-  const gregorian = toGregorian(jy, jm, jd);
+    if (!match) {
+        throw new Error('فرمت تاریخ نامعتبر است. از قالب YYYY/MM/DD استفاده کنید.');
+    }
 
-  // ۴. ساخت شیء Date برای تاریخ ورودی (به وقت محلی)
-  const inputDate = new Date(gregorian.gy, gregorian.gm - 1, gregorian.gd);
+    const jy = Number(match[1]);
+    const jm = Number(match[2]);
+    const jd = Number(match[3]);
 
-  // ۵. دریافت تاریخ امروز (بدون ساعت، برای محاسبه دقیق روزها)
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+    // 3. اعتبارسنجی واقعی تاریخ شمسی
+    if (!isValidJalaaliDate(jy, jm, jd)) {
+        throw new Error('تاریخ شمسی واردشده معتبر نیست.');
+    }
 
-  // ۶. محاسبه اختلاف (میلی‌ثانیه) و تبدیل به روز
-  const diffInMs = today.getTime() - inputDate.getTime();
-  const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
+    // 4. تبدیل تاریخ شمسی به میلادی
+    const gregorian = toGregorian(jy, jm, jd);
 
-  return diffInDays;
+    // 5. تبدیل هر دو تاریخ به نیمه‌شب UTC
+    // این روش از خطاهای ناشی از تغییر ساعت تابستانی جلوگیری می‌کند.
+    const inputDate = Date.UTC(
+        gregorian.gy,
+        gregorian.gm - 1,
+        gregorian.gd
+    );
+
+    const now = new Date();
+
+    const today = Date.UTC(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate()
+    );
+
+    // 6. محاسبه اختلاف روزهای تقویمی
+    return Math.round((today - inputDate) / 86400000);
 }
