@@ -9,7 +9,7 @@ const urlDev = "https://localhost:3000/";
 
 // قبل از Build نهایی، این آدرس را با آدرس واقعی سایت منتشرشده جایگزین کنید.
 // آدرس باید HTTPS باشد و در انتها / داشته باشد.
-const urlProd = "https://YOUR-DOMAIN.netlify.app/";
+const urlProd = "https://arashebra.github.io/JalaliDateDiff/";
 
 /* global require, module, process */
 
